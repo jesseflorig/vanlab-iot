@@ -95,6 +95,8 @@ static Orchestrator      orchestrator(registry, gpio, mqtt);
 
 // ── Network & clock ───────────────────────────────────────────────────────────
 
+static bool s_ethernetReady = false;
+
 static bool beginNetwork() {
     const NetworkConfig& net = DEVICE_CONFIG.network;
     if (net.ip) {
@@ -119,7 +121,17 @@ static void updateClock() {
     static bool reported = false;
 
     if (!started) {
-        if (!eth.connected()) return;
+        if (!s_ethernetReady || !eth.connected()) {
+            // Repeated because USB serial usually attaches after boot messages
+            static uint32_t lastReportMs = 0;
+            if (millis() - lastReportMs >= 5000) {
+                lastReportMs = millis();
+                Serial.printf("[BOOT] %s: config OK, %s\n", DEVICE_CONFIG.device_id,
+                              s_ethernetReady ? "W5500 OK, waiting for network"
+                                              : "ERROR: Ethernet setup failed");
+            }
+            return;
+        }
         IPAddress ntp = eth.gatewayIP();
         if (DEVICE_CONFIG.network.ntp_server) {
             ntp.fromString(DEVICE_CONFIG.network.ntp_server);
@@ -141,19 +153,23 @@ void setup() {
 
     // Initialize Ethernet (board-specific SPI pins + W5500)
     setupSPI();
-    beginNetwork();  // on failure the device keeps running offline
+    s_ethernetReady = beginNetwork();  // on failure the device keeps running offline
 
     // Load runtime secrets from LittleFS
     if (!ConfigLoader::load(runtimeConfig)) {
         // Halt — cannot connect to broker without credentials
-        Serial.println("ERROR: /config/runtime.json missing or invalid. Run uploadfs. Halting.");
-        while (true) delay(1000);
+        while (true) {
+            Serial.println("ERROR: /config/runtime.json missing or invalid. Run uploadfs. Halting.");
+            delay(5000);
+        }
     }
 
     // Validate GPIO pins against the board's legal pin set
     if (!ConfigLoader::validatePins(DEVICE_CONFIG)) {
-        Serial.println("ERROR: Device config contains invalid GPIO pin for this board. Halting.");
-        while (true) delay(1000);
+        while (true) {
+            Serial.println("ERROR: Device config contains invalid GPIO pin for this board. Halting.");
+            delay(5000);
+        }
     }
 
     if (isNeoPixelLightMode()) {

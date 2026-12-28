@@ -47,9 +47,10 @@ pio run --environment feather_rp2040
 
 `VANLAB_DEVICE` picks the device YAML. Without it, the build uses the example named in `platformio.ini`.
 
-## 5. Flash over USB
+## 5. Stage one: flash over USB
 
-Connect a USB data cable. If the board is not found, hold BOOTSEL while plugging it in.
+Leave the network cable unplugged, so USB is the only power source. Connect a USB
+data cable. If the board is not found, hold BOOTSEL while plugging it in.
 
 ```sh
 pio run --target uploadfs --environment feather_rp2040
@@ -57,22 +58,29 @@ pio run --target upload --environment feather_rp2040
 pio device monitor
 ```
 
-## 6. Read the log
+With the FeatherWing seated, this line repeats every 5 seconds:
 
 ```
-[ETH] Connected, IP ...
-[NTP] Requesting time from ...
-[NTP] Clock set
-[MQTT] Connecting to mqtt.fleet1.lan:30883
-[MQTT] Connected
+[BOOT] feather-rgb-light: config OK, W5500 OK, waiting for network
 ```
 
-| Last message | Likely cause |
+| Message | Likely cause |
 |---|---|
 | `/config/runtime.json missing or invalid` | `uploadfs` was not run, or the JSON is malformed |
-| `W5500 not detected` | FeatherWing is not seated, or its CS jumper was cut |
-| Nothing after boot | No link, or no DHCP server |
-| `Requesting time` | NTP is blocked or not served at that address |
-| `state=-2 tls=0` | DNS or TCP to the broker failed |
-| `state=-2` with a TLS error | Wrong CA, hostname or clock |
-| `state=4` or `state=5` | Broker rejected the login |
+| `Ethernet setup failed` | FeatherWing is not seated, its CS jumper was cut, or the static address is invalid |
+
+## 6. Stage two: move to the PoE switch
+
+Unplug USB first, then connect the network cable to the PoE port. There is no serial
+log in this stage, so watch the broker instead:
+
+```sh
+kubectl --context=default -n home-automation logs deploy/mosquitto --since=5m -f
+```
+
+| Broker log | Meaning |
+|---|---|
+| A connection from `feather-rgb-light` | TLS and login work. Check Home Assistant for the light. |
+| `not authorised` | Network, clock and TLS work. The account is not deployed or the password differs. |
+| A TLS or socket error | The device reached the broker but the handshake failed |
+| Nothing new | No power, link, DHCP, DNS or NTP |
