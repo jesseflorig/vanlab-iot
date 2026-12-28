@@ -4,7 +4,7 @@ device:
   board: adafruit_feather_rp2040
 
 mqtt:
-  broker_host: homeassistant.local
+  broker_host: mqtt.fleet1.lan
   broker_port: 8883
   client_id: feather-rgb-light
   keepalive_s: 60

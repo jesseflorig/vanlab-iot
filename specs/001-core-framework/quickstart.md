@@ -63,8 +63,7 @@ python scripts/gen_certs.py certs/ca.crt
 ```
 
 This generates `src/config/trust_anchors.h` containing the CA cert as a PEM string
-(`CA_CERT_PEM`). Without this step, TLS verification is disabled at runtime (insecure
-mode — for development only).
+(`CA_CERT_PEM`). Without this step, the build fails.
 
 ## 4. Build
 

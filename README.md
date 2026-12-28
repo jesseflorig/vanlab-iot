@@ -57,6 +57,7 @@ src/
     RP2040GPIODriver.h            # Concrete IGPIODriver for RP2040 (Arduino core)
   mqtt/
     MQTTClientWrapper.h/.cpp      # MQTTS FSM with offline buffer + backoff
+    ClockGuard.h                  # Holds TLS until NTP has set the clock
     StateBuffer.h/.cpp            # Ring buffer for offline state messages
     HADiscoveryPayload.h/.cpp     # HA MQTT Discovery payload builder
   bundles/
@@ -84,6 +85,7 @@ tests/
   test_light_bundle/              # LightBundle switch→toggle end-to-end
   test_neopixel_module/           # NeoPixelModule status indicator behaviour
   test_neopixel_light/            # NeoPixelLightModule HA RGB light behaviour
+  test_clock_guard/               # ClockGuard validity threshold
 platformio.ini                    # PlatformIO environments: rp2040_shim, feather_rp2040, native
 ```
 
@@ -92,9 +94,12 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
 1. Install [PlatformIO](https://platformio.org/install/cli)
 2. Copy the appropriate device config template to `devices/<your-device>.yml` and configure
    GPIO pins and MQTT settings
-3. Provision a TLS certificate for the device and reference it in the device config
-4. Run the native test suite (no hardware required):
+3. Embed the broker's CA certificate and create `data/config/runtime.json` with the
+   broker login. Builds fail without the CA. See the
+   [first device guide](specs/006-first-device-online/quickstart.md)
+4. Run the tests (no hardware required):
    ```sh
+   python3 -m unittest discover -s scripts/tests
    pio test --environment native
    ```
 5. Build and flash — choose the environment matching your hardware:
@@ -107,6 +112,8 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
    NeoPixel operating mode (status indicator vs HA RGB light) is selected by the `type` field in the device YAML config — no separate environment needed.
 
    ```sh
+   export VANLAB_DEVICE=devices/<your-device>.yml
+   pio run --target uploadfs --environment feather_rp2040   # broker login
    pio run --target upload --environment feather_rp2040
    ```
 6. Monitor serial output (PlatformIO auto-detects the port; 115200 baud):

@@ -25,6 +25,10 @@ tests/
 
 # Run native unit tests (no hardware required)
 pio test --environment native
+python3 -m unittest discover -s scripts/tests
+
+# Pick the device YAML for a build (default: the example in platformio.ini)
+export VANLAB_DEVICE=devices/feather-rgb-light.yml
 
 # Flash firmware — choose the environment matching your board
 # NeoPixel mode (status indicator vs HA RGB light) is set by the YAML config type field
@@ -39,6 +43,7 @@ pio device monitor
 C++14, Arduino framework: Follow standard conventions
 
 ## Recent Changes
+- 006-first-device-online: Replaced ESP_SSLClient with the core's WiFiClientSecure; added NTP, static addressing and mandatory CA verification
 - 005-remove-rgb-light-env: Added C++14 (Arduino framework) + Existing — PubSubClient, ESP_SSLClient, ArduinoJson, Adafruit NeoPixel (no new deps)
 - 004-test-flash-feather: Added C++14 (Arduino framework); Python 3.x (build scripts) + PlatformIO CLI, PubSubClient, ESP_SSLClient, ArduinoJson, Adafruit NeoPixel
 - 003-feather-neopixel-light: Added C++14, Arduino framework (earlephilhower arduino-pico core) + PubSubClient, ESP_SSLClient, ArduinoJson, Adafruit NeoPixel (all existing — no new deps)

@@ -27,6 +27,9 @@ public:
     void publishAllDiscovery(MQTTClientWrapper& mqtt);
     void resubscribeAll(MQTTClientWrapper& mqtt);
 
+    // Publish the current state of all standalone modules (called on reconnect)
+    void publishAllStates(MQTTClientWrapper& mqtt);
+
     uint8_t bundleCount()     const { return _bundleCount; }
     uint8_t standaloneCount() const { return _standaloneCount; }
 

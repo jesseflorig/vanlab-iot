@@ -34,3 +34,7 @@ void BundleRegistry::resubscribeAll(MQTTClientWrapper& mqtt) {
     for (int i = 0; i < _bundleCount;     i++) _bundles[i]->resubscribe(mqtt);
     for (int i = 0; i < _standaloneCount; i++) _standalone[i]->resubscribe(mqtt);
 }
+
+void BundleRegistry::publishAllStates(MQTTClientWrapper& mqtt) {
+    for (int i = 0; i < _standaloneCount; i++) _standalone[i]->publishState(mqtt);
+}

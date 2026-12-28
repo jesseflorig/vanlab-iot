@@ -7,7 +7,9 @@
 /**
  * MQTTClientWrapper — MQTTS connectivity with offline state buffering.
  *
- * Wraps PubSubClient + ESP_SSLClient with:
+ * Wraps PubSubClient + the core's WiFiClientSecure (BearSSL) with:
+ *   - Mandatory TLS 1.2, CA, hostname and certificate date checks
+ *   - No connection attempt until NTP has set the clock
  *   - ConnState FSM (Disconnected → Connecting → Connected → Backoff)
  *   - Exponential backoff: 1s → 2s → 4s → 8s → 16s → 30s (capped)
  *   - StateBuffer drain on reconnection
