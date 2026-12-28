@@ -5,7 +5,7 @@ device:
 
 mqtt:
   broker_host: mqtt.fleet1.lan
-  broker_port: 8883
+  broker_port: 30883  # Traefik NodePort: VLAN 30 has no 8883 port-forward
   client_id: feather-rgb-light
   keepalive_s: 60
   socket_timeout_s: 15

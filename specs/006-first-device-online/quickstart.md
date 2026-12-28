@@ -26,7 +26,7 @@ network:
   # ntp_server: 10.1.30.1   # IPv4 address, defaults to the gateway
 ```
 
-The device's VLAN must allow DNS and NTP to those addresses and TCP 8883 to `mqtt.fleet1.lan`.
+The device's VLAN must allow DNS and NTP to those addresses and TCP to the broker port in the device YAML. VLAN 30 allows this today on 30883, but has no port-forward for 8883.
 
 ## 3. Add the broker login
 
@@ -63,7 +63,7 @@ pio device monitor
 [ETH] Connected, IP ...
 [NTP] Requesting time from ...
 [NTP] Clock set
-[MQTT] Connecting to mqtt.fleet1.lan:8883
+[MQTT] Connecting to mqtt.fleet1.lan:30883
 [MQTT] Connected
 ```
 
