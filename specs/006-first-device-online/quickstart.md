@@ -84,3 +84,12 @@ kubectl --context=default -n home-automation logs deploy/mosquitto --since=5m -f
 | `not authorised` | Network, clock and TLS work. The account is not deployed or the password differs. |
 | A TLS or socket error | The device reached the broker but the handshake failed |
 | Nothing new | No power, link, DHCP, DNS or NTP |
+
+## 7. Verify the light in Home Assistant
+
+Time from power-on until the light becomes available. The target is 30 seconds.
+Change the color and brightness, check the LED and reported state, then restore
+the original settings. Disconnect and reconnect PoE. Check for a new broker
+login and confirm that Home Assistant shows the current state again.
+
+See the [rollout results](tasks.md#hardware-results) for the first Feather.
