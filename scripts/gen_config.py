@@ -12,6 +12,7 @@ Manual usage:
     python scripts/gen_config.py devices/my_device.yml
 """
 
+import ipaddress
 import os
 import sys
 
@@ -19,7 +20,10 @@ import sys
 
 
 def _get_device_file_from_env(env):
-    """Extract DEVICE_CONFIG_FILE from SCons BUILD_FLAGS if present."""
+    """Device YAML path: VANLAB_DEVICE if set, else DEVICE_CONFIG_FILE."""
+    override = os.environ.get("VANLAB_DEVICE")
+    if override:
+        return override
     try:
         flags = env.get("BUILD_FLAGS", [])
         if isinstance(flags, str):
@@ -128,6 +132,30 @@ def gen_bundle_config(bundle):
     )
 
 
+def gen_network_config(network):
+    """Emit NetworkConfig. An empty section means DHCP."""
+    network = network or {}
+    static_keys = ("ip", "gateway", "netmask", "dns")
+    unknown = set(network) - set(static_keys) - {"ntp_server"}
+    if unknown:
+        sys.exit(f"[gen_config] Unknown network keys: {', '.join(sorted(unknown))}")
+    present = [k for k in static_keys if network.get(k)]
+    if present and len(present) != len(static_keys):
+        missing = [k for k in static_keys if k not in present]
+        sys.exit(f"[gen_config] Static network config is missing: {', '.join(missing)}")
+    try:
+        for key in network:
+            if key != "netmask":
+                ipaddress.IPv4Address(network[key])
+        if present:
+            subnet = ipaddress.IPv4Network(f"{network['ip']}/{network['netmask']}", strict=False)
+            if ipaddress.IPv4Address(network["gateway"]) not in subnet:
+                sys.exit(f"[gen_config] Gateway {network['gateway']} is outside {subnet}")
+    except ValueError as err:
+        sys.exit(f"[gen_config] Invalid network config: {err}")
+    return "{" + ", ".join(c_str(network.get(k)) for k in static_keys + ("ntp_server",)) + "}"
+
+
 def generate_header(yaml_data, output_path):
     device  = yaml_data.get("device", {})
     mqtt    = yaml_data.get("mqtt", {})
@@ -175,7 +203,9 @@ static const DeviceConfig DEVICE_CONFIG = {{
     {{
     {standalone_init}
     }},
-    {len(standalone)}
+    {len(standalone)},
+    // NetworkConfig
+    {gen_network_config(yaml_data.get("network"))}
 }};
 """
     os.makedirs(os.path.dirname(output_path), exist_ok=True)

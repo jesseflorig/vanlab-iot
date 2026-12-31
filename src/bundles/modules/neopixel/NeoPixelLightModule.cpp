@@ -47,7 +47,6 @@ bool NeoPixelLightModule::publishDiscovery(MQTTClientWrapper& mqtt) {
         "\"state_topic\":\"%s\","
         "\"command_topic\":\"%s\","
         "\"brightness\":true,"
-        "\"color_mode\":true,"
         "\"supported_color_modes\":[\"rgb\"],"
         "\"availability_topic\":\"%s\","
         "\"payload_available\":\"online\","
@@ -72,12 +71,17 @@ bool NeoPixelLightModule::publishDiscovery(MQTTClientWrapper& mqtt) {
 
 bool NeoPixelLightModule::publishState(MQTTClientWrapper& mqtt) {
     char payload[128];
-    snprintf(payload, sizeof(payload),
-        "{\"state\":\"%s\",\"color\":{\"r\":%u,\"g\":%u,\"b\":%u},\"brightness\":%u}",
+    formatState(payload, sizeof(payload));
+    return mqtt.publish(_stateTopic, payload, /*retain=*/true);
+}
+
+void NeoPixelLightModule::formatState(char* out, size_t size) const {
+    // Home Assistant ignores "color" unless "color_mode" is also present.
+    snprintf(out, size,
+        "{\"state\":\"%s\",\"color_mode\":\"rgb\",\"color\":{\"r\":%u,\"g\":%u,\"b\":%u},\"brightness\":%u}",
         _isOn ? "ON" : "OFF",
         (unsigned)_r, (unsigned)_g, (unsigned)_b,
         (unsigned)_brightness);
-    return mqtt.publish(_stateTopic, payload, /*retain=*/true);
 }
 
 void NeoPixelLightModule::resubscribe(MQTTClientWrapper& mqtt) {

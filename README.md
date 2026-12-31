@@ -2,26 +2,26 @@
 
 A framework for building secure, modular MQTT clients on PoE RP2040 devices. Devices are
 fully configurable via YAML, integrate with Home Assistant out of the box via MQTT
-Discovery, and operate reliably offline-first over encrypted MQTTS.
+Discovery, and use encrypted MQTTS.
 
 ## Target Hardware
 
 | Component | Part |
 |-----------|------|
 | MCU | Raspberry Pi RP2040 |
-| Board | Silicognition RP2040-Shim |
+| Board | Silicognition RP2040-Shim or Adafruit RP2040 Feather |
 | Ethernet | Silicognition FeatherWing PoE (W5500) |
 | Connectivity | Ethernet over PoE — no Wi-Fi dependency |
 
 ## Key Features
 
-- **Offline-first** — devices buffer state and reconnect with backoff; the control loop
-  never blocks on network I/O
+- **Offline-first** — devices buffer state and reconnect with backoff; a TLS handshake
+  can still block the loop for about 15 seconds
 - **MQTTS (TLS)** — all broker communication is encrypted; plaintext MQTT is forbidden
-- **Home Assistant Discovery** — every module publishes HA-compatible discovery payloads
+- **Home Assistant Discovery** — controllable lights publish discovery payloads
   automatically on startup and reconnect
 - **YAML-configurable** — GPIO assignments, MQTT topics, and module composition are
-  defined in per-device YAML config files; nothing is hardcoded in firmware
+  defined in per-device YAML files. Board SPI wiring lives in `src/main.cpp`
 - **GPIO-aware** — pin assignments are validated against the target board's pinout at
   config load time
 - **Modular architecture** — capabilities (sensors, relays, status LEDs, etc.) are
@@ -57,6 +57,7 @@ src/
     RP2040GPIODriver.h            # Concrete IGPIODriver for RP2040 (Arduino core)
   mqtt/
     MQTTClientWrapper.h/.cpp      # MQTTS FSM with offline buffer + backoff
+    ClockGuard.h                  # Holds TLS until NTP has set the clock
     StateBuffer.h/.cpp            # Ring buffer for offline state messages
     HADiscoveryPayload.h/.cpp     # HA MQTT Discovery payload builder
   bundles/
@@ -69,7 +70,7 @@ src/
       dimmer/                     # DimmerModule — PWM output (bundle-owned)
       physical_switch/            # PhysicalSwitchModule — debounced digital input
       status_led/                 # StatusLEDModule — standalone blink indicator
-      neopixel/                   # NeoPixelModule — HA-controllable RGB NeoPixel
+      neopixel/                   # NeoPixel status and RGB light drivers
 tests/
   mocks/
     MockGPIODriver.h              # IGPIODriver test double (records all calls)
@@ -84,6 +85,7 @@ tests/
   test_light_bundle/              # LightBundle switch→toggle end-to-end
   test_neopixel_module/           # NeoPixelModule status indicator behaviour
   test_neopixel_light/            # NeoPixelLightModule HA RGB light behaviour
+  test_clock_guard/               # ClockGuard validity threshold
 platformio.ini                    # PlatformIO environments: rp2040_shim, feather_rp2040, native
 ```
 
@@ -92,9 +94,12 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
 1. Install [PlatformIO](https://platformio.org/install/cli)
 2. Copy the appropriate device config template to `devices/<your-device>.yml` and configure
    GPIO pins and MQTT settings
-3. Provision a TLS certificate for the device and reference it in the device config
-4. Run the native test suite (no hardware required):
+3. Embed the broker's CA certificate and create `data/config/runtime.json` with the
+   broker login. Builds fail without the CA. See the
+   [first device guide](docs/first-device.md)
+4. Run the tests (no hardware required):
    ```sh
+   python3 -m unittest discover -s scripts/tests
    pio test --environment native
    ```
 5. Build and flash — choose the environment matching your hardware:
@@ -107,6 +112,8 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
    NeoPixel operating mode (status indicator vs HA RGB light) is selected by the `type` field in the device YAML config — no separate environment needed.
 
    ```sh
+   export VANLAB_DEVICE=devices/feather-rgb-light.yml  # replace with your own YAML
+   pio run --target uploadfs --environment feather_rp2040   # broker login
    pio run --target upload --environment feather_rp2040
    ```
 6. Monitor serial output (PlatformIO auto-detects the port; 115200 baud):
@@ -114,28 +121,12 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
    pio device monitor
    ```
 
-## Configuration
+## Configuration and development
 
-Each device is described by a YAML file in `devices/`. Example:
+Start with [the Feather RGB configuration](devices/feather-rgb-light.yml) or
+[the Shim example](devices/example.yml). Set your own broker, device ID and
+topic root. Use only USB power during flashing and disconnect USB before PoE.
 
-```yaml
-device:
-  id: workshop-sensor-01
-  board: silicognition-rp2040-shim
-
-mqtt:
-  broker: mqtts://homeassistant.local:8883
-  credentials_file: secrets/broker.yml
-
-modules:
-  - type: temperature
-    gpio: 4
-    topic: workshop/temperature
-  - type: relay
-    gpio: 16
-    topic: workshop/relay/1
-```
-
-## Constitution
-
-Project principles and governance are defined in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+- [Device configuration, driver interfaces and MQTT messages](docs/interfaces.md)
+- [Provisioning, diagnostics and hardware acceptance](docs/first-device.md)
+- [Development and review rules](CONTRIBUTING.md)

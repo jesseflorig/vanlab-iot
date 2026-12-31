@@ -1,5 +1,5 @@
 """
-gen_certs.py — Embed a PEM CA certificate as a C string for ESP_SSLClient (RP2040).
+gen_certs.py — Embed a PEM CA certificate as a C string for the RP2040 BearSSL client.
 
 Reads one or more PEM certificate files and generates
 src/config/trust_anchors.h containing the certificate(s) as a C string
@@ -15,8 +15,7 @@ The generated header defines:
     const char CA_CERT_PEM[];
 
 MQTTClientWrapper uses CA_CERT_PEM to construct an X509List for TLS verification.
-If this file is absent or CA_CERT_PEM is empty, the firmware falls back to
-setInsecure() (no certificate verification — development only).
+The firmware does not build without this file. There is no insecure fallback.
 """
 
 import os
@@ -30,7 +29,14 @@ def generate_header(pem_files, output_path):
             print(f"[gen_certs] File not found: {pem_path}")
             sys.exit(1)
         with open(pem_path) as f:
-            pem_blocks.append(f.read().strip())
+            pem = f.read().strip()
+        if "PRIVATE KEY" in pem:
+            print(f"[gen_certs] Refusing {pem_path}: it contains a private key")
+            sys.exit(1)
+        if "-----BEGIN CERTIFICATE-----" not in pem or "-----END CERTIFICATE-----" not in pem:
+            print(f"[gen_certs] No PEM certificate in {pem_path}")
+            sys.exit(1)
+        pem_blocks.append(pem)
 
     combined_pem = "\n".join(pem_blocks)
 

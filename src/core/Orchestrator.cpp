@@ -21,9 +21,10 @@ void Orchestrator::loop() {
 
     if (_mqtt.justReconnected()) {
         // Publish HA Discovery for all bundles and standalone modules,
-        // then re-subscribe to all command topics.
+        // re-subscribe to all command topics, then report current state.
         _registry.publishAllDiscovery(_mqtt);
         _registry.resubscribeAll(_mqtt);
+        _registry.publishAllStates(_mqtt);
     }
 
     // Run registry every tick — hardware state (PWM, LED blink) must be maintained

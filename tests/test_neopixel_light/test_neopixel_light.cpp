@@ -313,6 +313,36 @@ void test_neopixel_state_retained_without_mqtt() {
     TEST_ASSERT_EQUAL(0,   neoDriver.lastB);
 }
 
+// ── State payload ────────────────────────────────────────────────────────────
+
+void test_state_payload_reports_commanded_color() {
+    ModuleConfig mod = makeModuleConfig();
+    DeviceConfig dev = makeDeviceConfig();
+    NeoPixelLightModule module(neoDriver, mod, dev);
+    module.setup(gpio);
+
+    const char* cmd = "{\"state\":\"ON\",\"color\":{\"r\":10,\"g\":20,\"b\":30},\"brightness\":128}";
+    module.handleCommand(cmd, strlen(cmd));
+
+    char state[128];
+    module.formatState(state, sizeof(state));
+    TEST_ASSERT_EQUAL_STRING(
+        "{\"state\":\"ON\",\"color_mode\":\"rgb\","
+        "\"color\":{\"r\":10,\"g\":20,\"b\":30},\"brightness\":128}", state);
+}
+
+void test_state_payload_fits_buffer_at_maximum_values() {
+    ModuleConfig mod = makeModuleConfig();
+    DeviceConfig dev = makeDeviceConfig();
+    NeoPixelLightModule module(neoDriver, mod, dev);
+
+    char state[128];  // size used by publishState()
+    module.formatState(state, sizeof(state));  // defaults: OFF, 255s
+    TEST_ASSERT_EQUAL_STRING(
+        "{\"state\":\"OFF\",\"color_mode\":\"rgb\","
+        "\"color\":{\"r\":255,\"g\":255,\"b\":255},\"brightness\":255}", state);
+}
+
 // ── main ─────────────────────────────────────────────────────────────────────
 
 int main(int /*argc*/, char** /*argv*/) {
@@ -343,6 +373,9 @@ int main(int /*argc*/, char** /*argv*/) {
     RUN_TEST(test_empty_payload_is_silently_ignored);
 
     RUN_TEST(test_neopixel_state_retained_without_mqtt);
+
+    RUN_TEST(test_state_payload_reports_commanded_color);
+    RUN_TEST(test_state_payload_fits_buffer_at_maximum_values);
 
     return UNITY_END();
 }

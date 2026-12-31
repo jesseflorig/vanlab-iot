@@ -17,6 +17,7 @@ build/
 *.map
 
 # Secrets and certificates — never commit
+data/config/runtime.json
 secrets/
 *.pem
 *.key

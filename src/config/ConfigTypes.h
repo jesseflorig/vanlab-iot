@@ -53,6 +53,17 @@ struct MQTTConfig {
     const char* topic_root;       // default: "vanlab/<device_id>"
 };
 
+// ── Network ──────────────────────────────────────────────────────────────────
+// All fields null = DHCP, with NTP served by the DHCP gateway.
+
+struct NetworkConfig {
+    const char* ip;          // static IPv4 address, null = DHCP
+    const char* gateway;     // required with ip
+    const char* netmask;     // required with ip
+    const char* dns;         // required with ip
+    const char* ntp_server;  // IPv4 address, null = use the gateway
+};
+
 // ── Device ───────────────────────────────────────────────────────────────────
 
 struct DeviceConfig {
@@ -64,6 +75,7 @@ struct DeviceConfig {
     uint8_t      bundle_count;
     ModuleConfig standalone_modules[MAX_MODULES];
     uint8_t      standalone_module_count;
+    NetworkConfig network;
 };
 
 // ── Runtime (loaded from LittleFS /config/runtime.json) ──────────────────────
