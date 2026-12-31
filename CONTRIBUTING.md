@@ -25,7 +25,7 @@ Cover the applicable items in the pull request.
 3. **Discovery.** Publish retained discovery and state for HA entities on
    startup and reconnect. Restore command subscriptions. Test the round trip
    through a TLS broker for changes to messaging.
-4. **Configuration.** Commit non-secret device YAML. Validate GPIO for the
+4. **Configuration.** Commit reusable YAML examples here. Keep deployed device YAML in private inventory. Validate GPIO for the
    board. Version breaking schema changes and include migration steps in the
    PR. Keep board wiring separate from application pins.
 5. **Testing.** Use mockable hardware interfaces and add host tests for each

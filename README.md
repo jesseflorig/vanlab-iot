@@ -92,7 +92,7 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
 ## Getting Started
 
 1. Install [PlatformIO](https://platformio.org/install/cli)
-2. Copy the appropriate device config template to `devices/<your-device>.yml` and configure
+2. Copy the appropriate device config template to a private YAML file outside this checkout and configure
    GPIO pins and MQTT settings
 3. Embed the broker's CA certificate and create `data/config/runtime.json` with the
    broker login. Builds fail without the CA. See the
@@ -112,7 +112,7 @@ platformio.ini                    # PlatformIO environments: rp2040_shim, feathe
    NeoPixel operating mode (status indicator vs HA RGB light) is selected by the `type` field in the device YAML config — no separate environment needed.
 
    ```sh
-   export VANLAB_DEVICE=devices/feather-rgb-light.yml  # replace with your own YAML
+   export VANLAB_DEVICE="$HOME/path/to/private/devices/my-light.yml"
    pio run --target uploadfs --environment feather_rp2040   # broker login
    pio run --target upload --environment feather_rp2040
    ```

@@ -1,6 +1,8 @@
 # Quickstart: Flash the First Device
 
-Run everything from the repository root.
+Run everything from the repository root. Select a private device YAML with
+your unique IDs, broker hostname, port and topic root. The checked-in examples
+are for builds and tests only. Replace the sample path below before flashing.
 
 ## 1. Embed the broker CA
 
@@ -21,14 +23,14 @@ Leave out `network` to use DHCP. For a static address, add this to the device YA
 
 ```yaml
 network:
-  ip: 10.1.30.10
-  gateway: 10.1.30.1
+  ip: 192.0.2.10
+  gateway: 192.0.2.1
   netmask: 255.255.255.0
-  dns: 10.1.30.1
-  # ntp_server: 10.1.30.1   # IPv4 address, defaults to the gateway
+  dns: 192.0.2.1
+  # ntp_server: 192.0.2.1   # IPv4 address, defaults to the gateway
 ```
 
-The device's VLAN must allow DNS and NTP to those addresses and TCP to the broker port in the device YAML. VLAN 30 allows this today on 30883, but has no port-forward for 8883.
+The device's VLAN must allow DNS and NTP to those addresses and TCP to the broker port in the device YAML.
 
 ## 3. Add the broker login
 
@@ -43,7 +45,7 @@ Set `mqtt_username` and `mqtt_password`. Never commit this file. The certificate
 ```sh
 python3 -m unittest discover -s scripts/tests
 pio test --environment native
-export VANLAB_DEVICE=devices/feather-rgb-light.yml
+export VANLAB_DEVICE="$HOME/path/to/private/devices/my-light.yml"
 pio run --environment feather_rp2040
 ```
 
@@ -63,7 +65,7 @@ pio device monitor
 With the FeatherWing seated, this line repeats every 5 seconds:
 
 ```
-[BOOT] feather-rgb-light: config OK, W5500 OK, waiting for network
+[BOOT] <device-id>: config OK, W5500 OK, waiting for network
 ```
 
 | Message | Likely cause |
@@ -82,7 +84,7 @@ kubectl --context=default -n home-automation logs deploy/mosquitto --since=5m -f
 
 | Broker log | Meaning |
 |---|---|
-| A connection from `feather-rgb-light` | TLS and login work. Check Home Assistant for the light. |
+| A connection from the configured client ID | TLS and login work. Check Home Assistant for the light. |
 | `not authorised` | Network, clock and TLS work. The account is not deployed or the password differs. |
 | A TLS or socket error | The device reached the broker but the handshake failed |
 | Nothing new | No power, link, DHCP, DNS or NTP |
