@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_feather
+import check_identity
 import identity
 import gen_certs
 
@@ -65,3 +66,30 @@ class IdentityTest(unittest.TestCase):
                                     (block, {"revision": "r002"}, "CA")]:
             with self.assertRaises(ValueError):
                 build_feather.verify_image(image, expected, ca)
+
+
+class ReportTest(unittest.TestCase):
+    def setUp(self):
+        self.ca = "b"*64
+        self.report = dict(commit="a"*40, version="v1.0.0", revision="r001",
+                           config_sha256="c"*64, ca_sha256=self.ca)
+        self.manifest = dict(schema=1, asset="demo-rgb", release="demo-rgb-r001",
+                             build=dict(environment="feather_rp2040"),
+                             firmware=dict(commit="a"*40, version="v1.0.0"),
+                             configuration=dict(sha256="c"*64), trust=dict(ca_sha256=self.ca))
+
+    def test_usb_and_mqtt_match(self):
+        for message in ["[IDENTITY] " + json.dumps(self.report),
+                        json.dumps({"state": "OFF", "firmware": self.report})]:
+            self.assertEqual(check_identity.compare(message, self.manifest, self.ca), [])
+
+    def test_each_field_is_compared(self):
+        for key in self.report:
+            message = json.dumps({"firmware": dict(self.report, **{key: "other"})})
+            self.assertEqual(check_identity.compare(message, self.manifest, self.ca), [key])
+
+    def test_unapproved_or_legacy(self):
+        with self.assertRaises(ValueError):
+            check_identity.compare(json.dumps({"firmware": self.report}), self.manifest, "f"*64)
+        with self.assertRaises(KeyError):
+            check_identity.compare('{"state":"ON"}', self.manifest, self.ca)

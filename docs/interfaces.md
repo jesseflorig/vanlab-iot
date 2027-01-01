@@ -44,6 +44,11 @@ Use the configured topic root for ROOT and the standalone module ID for ID.
 | `ROOT/ID/set` | JSON command, such as `{"state":"ON","color":{"r":0,"g":128,"b":255},"brightness":48}` |
 | `ROOT/ID/state` | Retained state, color, brightness and `"color_mode":"rgb"` after commands and reconnects |
 
+The Feather RGB state includes a `firmware` object on every report, including
+reconnects. Fields are `version`, `commit`, `revision`, `config_sha256` and
+`ca_sha256`. See [firmware identity](firmware-identity.md) for comparison
+and the distinction between a device report and a measured image digest.
+
 Color and brightness are independent integers per channel and level (0–255).
 The driver scales each channel by brightness divided by 255, rounding to the
 nearest integer. OFF blanks the LED but preserves settings in RAM. Adjusting

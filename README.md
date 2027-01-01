@@ -129,4 +129,5 @@ topic root. Use only USB power during flashing and disconnect USB before PoE.
 
 - [Device configuration, driver interfaces and MQTT messages](docs/interfaces.md)
 - [Provisioning, diagnostics and hardware acceptance](docs/first-device.md)
+- [Managed Feather builds and running identity](docs/firmware-identity.md)
 - [Development and review rules](CONTRIBUTING.md)
