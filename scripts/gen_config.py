@@ -228,6 +228,9 @@ def run_standalone(args):
 # When run directly (python scripts/gen_config.py), Import is not defined.
 try:
     Import("env")  # type: ignore  # noqa: F821
+except NameError:
+    run_standalone(sys.argv[1:])
+else:
     # Running as PlatformIO pre-script
     project_dir = env["PROJECT_DIR"]          # type: ignore  # noqa: F821
     device_file = _get_device_file_from_env(env)  # type: ignore  # noqa: F821
@@ -235,6 +238,22 @@ try:
     output_path = os.path.join(project_dir, "src", "generated_config.h")
     yaml_data   = load_yaml(yaml_path)
     generate_header(yaml_data, output_path)
-except NameError:
-    # Running standalone
-    run_standalone(sys.argv[1:])
+    sys.path.insert(0, os.path.join(project_dir, "scripts"))
+    import identity
+    identity.generate(project_dir, yaml_path, os.environ)
+    if os.environ.get("VANLAB_REVISION"):
+        import json
+        import platformio
+        platform = env.PioPlatform()
+        tools = {
+            "platformio": platformio.__version__,
+            "framework": str(platform.get_package_version("framework-arduinopico")),
+            "toolchain": str(platform.get_package_version("toolchain-rp2040-earlephilhower")),
+            "dependencies": {"platform-raspberrypi": platform.version},
+        }
+        if tools["framework"] == "None" or tools["toolchain"] == "None":
+            sys.exit("Failed to resolve framework or toolchain version")
+        directory = env.subst("$BUILD_DIR")
+        os.makedirs(directory, exist_ok=True)
+        with open(os.path.join(directory, "build-tools.json"), "w") as out:
+            json.dump(tools, out)

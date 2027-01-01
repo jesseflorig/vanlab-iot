@@ -1,13 +1,4 @@
-/**
- * MQTTClientWrapper_native.cpp — No-op stub for native (unit test) builds.
- *
- * Provides symbol definitions required by the linker when
- * MQTTClientWrapper.cpp (which depends on PubSubClient + ESP_SSLClient)
- * is excluded via build_src_filter. All methods are no-ops or return false.
- *
- * This file is excluded from embedded builds via build_src_filter.
- */
-
+// Native tests can capture messages without linking the Arduino transport.
 #ifndef ARDUINO
 
 #include "MQTTClientWrapper.h"
@@ -25,9 +16,16 @@ MQTTClientWrapper::MQTTClientWrapper(const DeviceConfig& cfg, const RuntimeConfi
 {}
 
 void  MQTTClientWrapper::begin()                                      {}
-void  MQTTClientWrapper::loop()                                       {}
-bool  MQTTClientWrapper::publish(const char*, const char*, bool)      { return false; }
-bool  MQTTClientWrapper::subscribe(const char*)                       { return false; }
+void MQTTClientWrapper::loop() {
+    _justReconnected = simulateReconnect;
+    simulateReconnect = false;
+}
+bool MQTTClientWrapper::publish(const char* topic, const char* payload, bool retain) {
+    return capturePublish && capturePublish(topic, payload, retain);
+}
+bool MQTTClientWrapper::subscribe(const char* topic) {
+    return captureSubscribe && captureSubscribe(topic);
+}
 void  MQTTClientWrapper::onReconnect(ReconnectCallback cb, void* ctx) { _reconnectCb = cb; _reconnectCtx = ctx; }
 void  MQTTClientWrapper::setMessageCallback(void (*)(char*, uint8_t*, unsigned int)) {}
 

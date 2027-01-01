@@ -44,6 +44,13 @@ public:
 
     bool subscribe(const char* topic);
 
+#ifndef ARDUINO
+    // Native transport hooks for exercising the real orchestration loop.
+    bool simulateReconnect = false;
+    bool (*capturePublish)(const char*, const char*, bool) = nullptr;
+    bool (*captureSubscribe)(const char*) = nullptr;
+#endif
+
     // Register a callback invoked immediately after reconnection,
     // before the StateBuffer is drained.
     void onReconnect(ReconnectCallback cb, void* context);

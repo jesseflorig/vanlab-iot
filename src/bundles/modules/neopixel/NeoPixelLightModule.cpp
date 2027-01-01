@@ -8,12 +8,16 @@
 
 NeoPixelLightModule::NeoPixelLightModule(INeoPixelDriver& driver,
                                          const ModuleConfig& cfg,
-                                         const DeviceConfig& dev)
+                                         const DeviceConfig& dev,
+                                         const char* identityJson,
+                                         const char* softwareVersion)
     : _driver(driver)
     , _id(cfg.id)
     , _name(cfg.name)
     , _deviceId(dev.device_id)
     , _deviceName(dev.device_name)
+    , _identityJson(identityJson)
+    , _softwareVersion(softwareVersion)
 {
     snprintf(_availTopic, sizeof(_availTopic),
              "%s/availability", dev.mqtt.topic_root);
@@ -39,7 +43,7 @@ bool NeoPixelLightModule::publishDiscovery(MQTTClientWrapper& mqtt) {
     // Build RGB light discovery payload manually — HADiscoveryPayload does not
     // support the schema/brightness/color_mode fields required by HA for RGB lights.
     char payload[1024];
-    snprintf(payload, sizeof(payload),
+    int n = snprintf(payload, sizeof(payload),
         "{"
         "\"unique_id\":\"%s_%s\","
         "\"name\":\"%s\","
@@ -55,6 +59,7 @@ bool NeoPixelLightModule::publishDiscovery(MQTTClientWrapper& mqtt) {
         "\"identifiers\":[\"%s\"],"
         "\"name\":\"%s\","
         "\"model\":\"vanlab-iot\","
+        "\"sw_version\":\"%s\","
         "\"manufacturer\":\"vanlab-iot\""
         "}"
         "}",
@@ -64,24 +69,28 @@ bool NeoPixelLightModule::publishDiscovery(MQTTClientWrapper& mqtt) {
         _cmdTopic,
         _availTopic,
         _deviceId,
-        _deviceName);
+        _deviceName,
+        _softwareVersion ? _softwareVersion : "dev");
+    if (n < 0 || (size_t)n >= sizeof(payload)) return false;
 
     return mqtt.publish(_discoveryTopic, payload, /*retain=*/true);
 }
 
 bool NeoPixelLightModule::publishState(MQTTClientWrapper& mqtt) {
-    char payload[128];
-    formatState(payload, sizeof(payload));
+    char payload[512];
+    if (!formatState(payload, sizeof(payload))) return false;
     return mqtt.publish(_stateTopic, payload, /*retain=*/true);
 }
 
-void NeoPixelLightModule::formatState(char* out, size_t size) const {
+bool NeoPixelLightModule::formatState(char* out, size_t size) const {
     // Home Assistant ignores "color" unless "color_mode" is also present.
-    snprintf(out, size,
-        "{\"state\":\"%s\",\"color_mode\":\"rgb\",\"color\":{\"r\":%u,\"g\":%u,\"b\":%u},\"brightness\":%u}",
+    int n = snprintf(out, size,
+        "{\"state\":\"%s\",\"color_mode\":\"rgb\",\"color\":{\"r\":%u,\"g\":%u,\"b\":%u},\"brightness\":%u%s%s}",
         _isOn ? "ON" : "OFF",
         (unsigned)_r, (unsigned)_g, (unsigned)_b,
-        (unsigned)_brightness);
+        (unsigned)_brightness,
+        _identityJson ? ",\"firmware\":" : "", _identityJson ? _identityJson : "");
+    return n >= 0 && (size_t)n < size;
 }
 
 void NeoPixelLightModule::resubscribe(MQTTClientWrapper& mqtt) {

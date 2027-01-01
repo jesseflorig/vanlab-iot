@@ -15,12 +15,8 @@
 
 // Generated at build time by scripts/gen_config.py
 // Defines: extern const DeviceConfig DEVICE_CONFIG;
-#if __has_include("generated_config.h")
 #include "generated_config.h"
-#else
-// Fallback stub for builds without the codegen script
-static const DeviceConfig DEVICE_CONFIG{};
-#endif
+#include "generated_identity.h"
 
 // ── Ethernet (board-specific W5500 init) ──────────────────────────────────────
 
@@ -126,6 +122,7 @@ static void updateClock() {
             static uint32_t lastReportMs = 0;
             if (millis() - lastReportMs >= 5000) {
                 lastReportMs = millis();
+                Serial.printf("[IDENTITY] %s\n", BUILD_IDENTITY);
                 Serial.printf("[BOOT] %s: config OK, %s\n", DEVICE_CONFIG.device_id,
                               s_ethernetReady ? "W5500 OK, waiting for network"
                                               : "ERROR: Ethernet setup failed");
@@ -150,6 +147,7 @@ static void updateClock() {
 
 void setup() {
     Serial.begin(115200);
+    Serial.printf("[IDENTITY] %s\n", BUILD_IDENTITY);
 
     // Initialize Ethernet (board-specific SPI pins + W5500)
     setupSPI();
@@ -174,7 +172,8 @@ void setup() {
 
     if (isNeoPixelLightMode()) {
         static NeoPixelLightModule neoPixelLight(
-            neoPixelDriver, DEVICE_CONFIG.standalone_modules[0], DEVICE_CONFIG);
+            neoPixelDriver, DEVICE_CONFIG.standalone_modules[0], DEVICE_CONFIG,
+            BUILD_IDENTITY, BUILD_VERSION);
         registry.registerModule(&neoPixelLight);
         mqtt.setMessageCallback([](char* topic, uint8_t* payload, unsigned int len) {
             (void)topic;  // only one subscribed topic in this config

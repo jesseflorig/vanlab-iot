@@ -25,7 +25,9 @@ class NeoPixelLightModule : public IModule {
 public:
     NeoPixelLightModule(INeoPixelDriver& driver,
                         const ModuleConfig& cfg,
-                        const DeviceConfig& dev);
+                        const DeviceConfig& dev,
+                        const char* identityJson = nullptr,
+                        const char* softwareVersion = nullptr);
 
     bool setup(IGPIODriver& gpio) override;
     void loop(IGPIODriver& gpio)  override;
@@ -40,7 +42,7 @@ public:
     void handleCommand(const char* payload, unsigned int len);
 
     // Writes the state JSON that publishState() sends.
-    void formatState(char* out, size_t size) const;
+    bool formatState(char* out, size_t size) const;
 
     const char* getId()                const override { return _id; }
     const char* getAvailabilityTopic() const override { return _availTopic; }
@@ -60,6 +62,9 @@ private:
     const char* _name;
     const char* _deviceId;
     const char* _deviceName;
+
+    const char* _identityJson;  // Static JSON from the build generator
+    const char* _softwareVersion;
 
     char _availTopic[128];
     char _stateTopic[128];
